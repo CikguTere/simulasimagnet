@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Magnet Kelas 5 SD</title>
+    <!-- Memuat Tailwind CSS untuk styling yang cepat dan menarik -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Menggunakan font Inter yang bersih dan mudah dibaca */
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Style dasar untuk benda-benda yang dapat berinteraksi */
+        .target-object {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.1s ease-out, box-shadow 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px; /* Sudut membulat */
+            overflow: hidden; 
+            z-index: 10; /* Di bawah magnet */
+        }
+        
+        /* Gaya untuk konten emoji/teks di dalam objek */
+        .target-object > * {
+            /* Memastikan emoji di tengah dan ukurannya besar */
+            font-size: 2.5rem; 
+        }
+        
+        /* Style untuk Magnet */
+        #magnet {
+            width: 150px;
+            height: 40px;
+            position: absolute;
+            top: 250px;
+            left: 50px;
+            cursor: grab;
+            display: flex;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            z-index: 100; /* Pastikan magnet di atas benda lain */
+        }
+
+        .pole-n, .pole-s {
+            width: 50%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 1.5rem;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .pole-n {
+            background-color: #ef4444; /* Merah (North) */
+            border-top-left-radius: 8px;
+            border-bottom-left-radius: 8px;
+        }
+
+        .pole-s {
+            background-color: #3b82f6; /* Biru (South) */
+            border-top-right-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+
+        /* Efek saat magnet di-drag */
+        #magnet.dragging {
+            cursor: grabbing;
+            box-shadow: 0 8px 20px rgba(255, 165, 0, 0.7); 
+        }
+
+        /* Style untuk benda yang menempel */
+        .stuck {
+            transition: none; 
+            cursor: default;
+            box-shadow: 0 0 15px rgba(6, 78, 59, 0.8) !important; /* Bayangan hijau saat menempel */
+            z-index: 101; /* Di atas magnet */
+            transform: scale(1.05); /* Sedikit membesar saat menempel */
+        }
+
+        /* Animasi bergetar saat benda non-magnetis disentuh */
+        .vibrate {
+            animation: shake 0.3s ease-in-out;
+            animation-iteration-count: 2; /* Bergetar dua kali */
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            25% { transform: translate(-1px, -1px) rotate(-1deg); }
+            50% { transform: translate(1px, 0px) rotate(1deg); }
+            75% { transform: translate(-1px, 1px) rotate(-1deg); }
+            100% { transform: translate(1px, -1px) rotate(0deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto bg-white p-6 md:p-10 rounded-xl shadow-2xl">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-teal-600 mb-2">✨ Simulasi Magnet Ajaib!</h1>
+        <p class="text-gray-600 mb-6 text-lg">Ada **20 benda** berbeda! Seret magnet (Merah-Biru) ke setiap benda untuk menguji sifatnya.</p>
+
+        <!-- Area Simulasi dengan Latar Belakang Menarik (Background: Gradient Hijau-Biru) -->
+        <div id="simulation-area" class="relative w-full h-[500px] border-4 border-dashed border-teal-400 bg-gradient-to-br from-green-100 to-teal-200 rounded-lg shadow-inner overflow-hidden">
+
+            <!-- KOTAK PESAN (CUSTOM ALERT) -->
+            <div id="message-box" class="absolute top-4 left-1/2 -translate-x-1/2 p-3 rounded-full bg-yellow-400 text-yellow-900 font-semibold shadow-xl opacity-0 transition-opacity duration-300 z-50">
+                Ayo! Coba seret magnetnya!
+            </div>
+
+            <!-- Magnet yang bisa di-drag -->
+            <div id="magnet">
+                <div class="pole-n">N</div>
+                <div class="pole-s">S</div>
+            </div>
+
+            <!-- Benda Magnetis (Menggunakan SVG atau emoji langsung) -->
+            
+            <!-- M1: Paku Besi (Menggunakan SVG bentuk Paku Runcing dan Kepala Gepeng) -->
+            <div id="m1" data-magnetic="true" data-name="Paku Besi" class="target-object shadow-md" style="top: 150px; left: 400px; width: 30px; height: 100px; background-color: transparent;">
+                <svg width="30" height="100" viewBox="0 0 30 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="absolute">
+                    <!-- Body (Badan Paku) -->
+                    <rect x="12" y="15" width="6" height="75" rx="3" fill="#9CA3AF"/>
+                    <!-- Head (Kepala Gepeng - menggunakan lingkaran lebar) -->
+                    <circle cx="15" cy="15" r="12" fill="#718096" stroke="#4A5568" stroke-width="2"/>
+                    <!-- Tip (Ujung Runcing) -->
+                    <polygon points="15,100 12,90 18,90" fill="#4A5568"/>
+                </svg>
+            </div>
+            
+            <!-- M2: Klip Kertas (Menggunakan SVG bentuk Paperclip) -->
+            <div id="m2" data-magnetic="true" data-name="Klip Kertas" class="target-object shadow-xl" style="top: 350px; left: 650px; width: 60px; height: 60px; background-color: transparent; border-radius: 5px;">
+                <svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M 45 10 C 45 10, 50 10, 50 15 L 50 45 C 50 50, 45 50, 45 50 L 15 50 C 10 50, 10 45, 10 45 L 10 25 C 10 20, 15 20, 15 20 L 45 20" stroke="#4A5568" stroke-width="8" fill="none" stroke-linecap="round"/>
+                </svg>
+            </div>
+            
+            <!-- M3: Kunci Logam (Emoji Langsung) -->
+            <div id="m3" data-magnetic="true" data-name="Kunci Logam" class="target-object bg-yellow-500 shadow-xl text-6xl" style="top: 50px; left: 700px; width: 80px; height: 80px;">
+                🔑
+            </div>
+            
+            <!-- M4: Koin Logam (Emoji Langsung) -->
+            <div id="m4" data-magnetic="true" data-name="Koin Logam" class="target-object bg-yellow-400 shadow-xl text-5xl rounded-full" style="top: 430px; left: 150px; width: 50px; height: 50px; border-radius: 50%;">
+                🪙
+            </div>
+            
+            <!-- M5: Sendok Besi (Menggunakan SVG bentuk Sendok) -->
+            <div id="m5" data-magnetic="true" data-name="Sendok Besi" class="target-object shadow-xl" style="top: 250px; left: 550px; width: 30px; height: 120px; background-color: transparent;">
+                <svg width="30" height="120" viewBox="0 0 30 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="absolute">
+                    <!-- Handle -->
+                    <rect x="10" y="45" width="10" height="75" rx="5" fill="#BCCCDC"/>
+                    <!-- Head (Spoon bowl) -->
+                    <ellipse cx="15" cy="25" rx="15" ry="25" fill="#D1D5DB" stroke="#9CA3AF" stroke-width="1.5"/>
+                </svg>
+            </div>
+            
+            <!-- M6: Jarum (Menggunakan SVG bentuk Jarum dengan Lubang) -->
+            <div id="m6" data-magnetic="true" data-name="Jarum" class="target-object shadow-lg" style="top: 100px; left: 500px; width: 10px; height: 80px; background-color: transparent;">
+                <svg width="10" height="80" viewBox="0 0 10 80" fill="none" xmlns="http://www.w3.org/2000/svg" class="absolute">
+                    <!-- Body -->
+                    <rect x="4" y="0" width="2" height="70" rx="1" fill="#9CA3AF"/>
+                    <!-- Head (Mata Jarum) -->
+                    <circle cx="5" cy="5" r="3" fill="#9CA3AF" stroke="#4B5563" stroke-width="1"/>
+                    <!-- Eye (Lubang) -->
+                    <circle cx="5" cy="5" r="1.5" fill="#000000"/>
+                    <!-- Point (Ujung Runcing) -->
+                    <polygon points="5,80 1,70 9,70" fill="#4B5563"/>
+                </svg>
+            </div>
+            
+            <!-- M7: Peniti Logam (Emoji Langsung) -->
+            <div id="m7" data-magnetic="true" data-name="Peniti Logam" class="target-object bg-red-500 shadow-xl text-5xl" style="top: 300px; left: 850px; width: 60px; height: 60px;">
+                📌
+            </div>
+            
+            <!-- M8: Gunting Logam (Emoji Langsung) -->
+            <div id="m8" data-magnetic="true" data-name="Gunting Logam" class="target-object bg-gray-700 shadow-xl text-5xl" style="top: 430px; left: 400px; width: 100px; height: 50px;">
+                ✂️
+            </div>
+            
+            <!-- M9: Skrup Besi (Emoji Langsung) -->
+            <div id="m9" data-magnetic="true" data-name="Skrup Besi" class="target-object bg-gray-500 shadow-xl text-5xl" style="top: 10px; left: 100px; width: 50px; height: 50px;">
+                🔩
+            </div>
+            
+            <!-- M10: Penggaris Logam (Dengan garis sentimeter) -->
+            <div id="m10" data-magnetic="true" data-name="Penggaris Logam" class="target-object shadow-md" style="top: 350px; left: 450px; width: 150px; height: 20px; 
+                background: linear-gradient(#A0AEC0, #D1D5DB); /* Tampilan Metal Gradient */
+                border: 1px solid #718096;
+                position: relative; 
+                overflow: hidden;">
+                <!-- Markings (Garis sentimeter) -->
+                <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+                    background-image: repeating-linear-gradient(to right, #4A5568 0, #4A5568 1px, transparent 1px, transparent 9px); 
+                    background-size: 10px 100%; /* Ulangi setiap 10px (1 cm) */
+                    opacity: 0.7; 
+                    clip-path: inset(0 0 50% 0);">
+                </div>
+            </div>
+
+            <!-- Benda Non-Magnetis (Menggunakan blok warna atau emoji langsung) -->
+            
+            <!-- N1: Pensil Kayu (Emoji Langsung, tipis dan panjang) -->
+            <div id="n1" data-magnetic="false" data-name="Pensil Kayu" class="target-object bg-yellow-300 shadow-md text-4xl" style="top: 250px; left: 70px; width: 120px; height: 25px;">
+                ✏️
+            </div>
+            
+            <!-- N2: Penghapus Karet (Warna Pink & Putih yang umum) -->
+            <div id="n2" data-magnetic="false" data-name="Penghapus Karet" class="target-object shadow-xl" style="top: 400px; left: 40px; width: 100px; height: 40px; background: linear-gradient(to right, #F9A8D4 50%, #FFFFFF 50%); border: 2px solid #EC4899;">
+                <!-- Blok Warna yang lebih detail -->
+            </div>
+            
+            <!-- N3: Daun Tanaman (Emoji Langsung) -->
+            <div id="n3" data-magnetic="false" data-name="Daun Tanaman" class="target-object bg-green-500 shadow-xl text-5xl" style="top: 80px; left: 250px; width: 60px; height: 60px;">
+                🌿
+            </div>
+            
+            <!-- N4: Kertas (Blok Warna, Putih gading) -->
+            <div id="n4" data-magnetic="false" data-name="Kertas" class="target-object bg-yellow-50 shadow-md border border-gray-300" style="top: 300px; left: 200px; width: 100px; height: 70px;">
+                <!-- Blok Warna -->
+            </div>
+            
+            <!-- N5: Batu (Emoji Langsung) -->
+            <div id="n5" data-magnetic="false" data-name="Batu" class="target-object bg-gray-600 shadow-xl text-5xl" style="top: 150px; left: 800px; width: 70px; height: 70px;">
+                🪨
+            </div>
+            
+            <!-- N6: Penggaris Kayu (Warna Coklat, lebih pipih) -->
+            <div id="n6" data-magnetic="false" data-name="Penggaris Kayu" class="target-object bg-amber-700 shadow-md border-b-2 border-black" style="top: 10px; left: 350px; width: 150px; height: 25px;">
+                <!-- Blok Warna -->
+            </div>
+            
+            <!-- N7: Plastik (Emoji Langsung) -->
+            <div id="n7" data-magnetic="false" data-name="Plastik" class="target-object bg-blue-300 shadow-xl text-5xl" style="top: 200px; left: 300px; width: 70px; height: 70px;">
+                🥤
+            </div>
+            
+            <!-- N8: Pecahan Kaca (Emoji Langsung) -->
+            <div id="n8" data-magnetic="false" data-name="Pecahan Kaca" class="target-object bg-gray-200 shadow-xl text-5xl" style="top: 380px; left: 250px; width: 60px; height: 60px;">
+                💎
+            </div>
+            
+            <!-- N9: Balon Karet (Emoji Langsung) -->
+            <div id="n9" data-magnetic="false" data-name="Balon Karet" class="target-object bg-red-400 shadow-xl text-5xl rounded-full" style="top: 100px; left: 600px; width: 70px; height: 70px; border-radius: 50%;">
+                🎈
+            </div>
+            
+            <!-- N10: Kain (Diberi warna dan border putus-putus untuk tekstur) -->
+            <div id="n10" data-magnetic="false" data-name="Kain" class="target-object bg-yellow-200 shadow-md border-4 border-dashed border-yellow-700" style="top: 450px; left: 600px; width: 100px; height: 50px;">
+                <!-- Blok Warna -->
+            </div>
+        </div>
+        
+        <!-- BAGIAN LIST BENDA DIHILANGKAN SESUAI PERMINTAAN -->
+
+        <div class="mt-6 flex flex-col sm:flex-row gap-4">
+            <button onclick="resetSimulation()" class="px-6 py-2 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-full shadow-lg transition duration-200">
+                🔄 Atur Ulang Posisi Awal
+            </button>
+            <button onclick="randomizePositions()" class="px-6 py-2 bg-pink-500 hover:bg-pink-600 text-white font-bold rounded-full shadow-lg transition duration-200">
+                🎲 Acak Posisi Benda
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const magnet = document.getElementById('magnet');
+        // Selektor universal untuk semua objek target
+        const objects = document.querySelectorAll('.target-object'); 
+        const messageBox = document.getElementById('message-box');
+        
+        let isDragging = false;
+        let offsetX, offsetY;
+        let currentStuckObject = null;
+
+        const initialPositions = {};
+        // Simpan posisi awal semua 20 objek secara dinamis
+        objects.forEach(obj => {
+            initialPositions[obj.id] = {
+                top: obj.style.top,
+                left: obj.style.left
+            };
+        });
+
+        // --- Fungsi Utama Simulasi ---
+
+        /** Menampilkan pesan singkat di kotak pesan. */
+        function showMessage(message, color = 'bg-yellow-400') {
+            messageBox.textContent = message;
+            messageBox.className = `absolute top-4 left-1/2 -translate-x-1/2 p-3 rounded-full font-semibold shadow-xl opacity-100 transition-opacity duration-300 z-50 ${color}`;
+            
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-100');
+                messageBox.classList.add('opacity-0');
+            }, 2000);
+        }
+
+        /** Mengecek tabrakan/kedekatan. */
+        function isColliding(el1, el2) {
+            const rect1 = el1.getBoundingClientRect();
+            const rect2 = el2.getBoundingClientRect();
+            const tolerance = 15; 
+
+            return !(
+                rect1.right < rect2.left - tolerance ||
+                rect1.left > rect2.right + tolerance ||
+                rect1.bottom < rect2.top - tolerance ||
+                rect1.top > rect2.bottom + tolerance
+            );
+        }
+        
+        /** Helper function untuk mengecek apakah dua persegi (rect1, rect2) tumpang tindih. */
+        function checkOverlapRect(rect1, rect2) {
+            // Jika tidak ada celah horizontal ATAU vertikal, maka terjadi overlap.
+            return (
+                rect1.x < rect2.x + rect2.w &&
+                rect1.x + rect1.w > rect2.x &&
+                rect1.y < rect2.y + rect2.h &&
+                rect1.y + rect1.h > rect2.y
+            );
+        }
+
+
+        /** Mengatur ulang semua benda ke posisi awal yang tersimpan. */
+        function resetSimulation() {
+            objects.forEach(obj => {
+                obj.style.top = initialPositions[obj.id].top;
+                obj.style.left = initialPositions[obj.id].left;
+                obj.classList.remove('stuck', 'vibrate');
+            });
+            currentStuckObject = null;
+            
+            // Kembalikan magnet ke posisi default
+            magnet.style.top = '250px';
+            magnet.style.left = '50px';
+            showMessage('Semua benda sudah diatur ulang ke posisi awal!', 'bg-purple-300');
+        }
+
+        /** Mengacak posisi semua benda tanpa tumpang tindih. */
+        function randomizePositions() {
+            const area = document.getElementById('simulation-area');
+            const areaRect = area.getBoundingClientRect();
+            const maxAttempts = 100; // Batas percobaan untuk posisi aman
+            const padding = 10; // Jarak minimal antar benda
+
+            // Reset magnet status dan posisi
+            currentStuckObject = null;
+            magnet.style.top = '250px';
+            magnet.style.left = '50px';
+            
+            // Array untuk menyimpan bounding box benda yang sudah ditempatkan
+            const placedRects = [];
+
+            objects.forEach(obj => {
+                // Hapus status menempel
+                obj.classList.remove('stuck', 'vibrate');
+
+                const objWidth = obj.offsetWidth;
+                const objHeight = obj.offsetHeight;
+                let newX, newY;
+                let overlap = true;
+                let attempts = 0;
+                
+                // Cari posisi acak yang tidak tumpang tindih
+                while (overlap && attempts < maxAttempts) {
+                    attempts++;
+                    overlap = false;
+                    
+                    // Hitung posisi random baru (dengan memperhitungkan padding)
+                    // - objWidth - 2 * padding memastikan benda tidak keluar batas
+                    newX = padding + Math.random() * (areaRect.width - objWidth - 2 * padding);
+                    newY = padding + Math.random() * (areaRect.height - objHeight - 2 * padding);
+                    
+                    const newRect = {
+                        x: newX,
+                        y: newY,
+                        w: objWidth,
+                        h: objHeight
+                    };
+
+                    // Cek tumpang tindih dengan benda yang sudah ditempatkan
+                    for (const placedRect of placedRects) {
+                        if (checkOverlapRect(newRect, placedRect)) {
+                            overlap = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (attempts < maxAttempts) {
+                    // Terapkan posisi baru dan simpan bounding box
+                    obj.style.left = `${newX}px`;
+                    obj.style.top = `${newY}px`;
+                    placedRects.push({
+                        x: newX,
+                        y: newY,
+                        w: objWidth,
+                        h: objHeight
+                    });
+                } else {
+                    // Jika gagal menemukan posisi setelah maxAttempts, tempatkan benda di tempat yang jarang dipakai
+                    obj.style.left = `${padding}px`;
+                    obj.style.top = `${padding + (placedRects.length * 30)}px`;
+                    console.error(`Gagal menempatkan ${obj.dataset.name} tanpa tumpang tindih setelah ${maxAttempts} percobaan.`);
+                    placedRects.push({
+                        x: padding,
+                        y: padding + (placedRects.length * 30),
+                        w: objWidth,
+                        h: objHeight
+                    });
+                }
+            });
+            
+            showMessage('Posisi benda telah diacak tanpa tumpang tindih!', 'bg-pink-400');
+        }
+
+
+        // --- Event Listener untuk Drag & Drop Magnet ---
+
+        magnet.addEventListener('mousedown', startDrag);
+        magnet.addEventListener('touchstart', startDrag);
+
+        function startDrag(e) {
+            e.preventDefault();
+            isDragging = true;
+            magnet.classList.add('dragging');
+
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+            const rect = magnet.getBoundingClientRect();
+            
+            offsetX = clientX - rect.left;
+            offsetY = clientY - rect.top;
+
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', drag);
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchend', endDrag);
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+            
+            const areaRect = document.getElementById('simulation-area').getBoundingClientRect();
+            let newX = clientX - offsetX - areaRect.left;
+            let newY = clientY - offsetY - areaRect.top;
+
+            const magnetRect = magnet.getBoundingClientRect();
+
+            // Batasi agar magnet tetap di dalam area simulasi
+            newX = Math.max(0, newX);
+            newX = Math.min(areaRect.width - magnetRect.width, newX);
+            newY = Math.max(0, newY);
+            newY = Math.min(areaRect.height - magnetRect.height, newY);
+
+            // Terapkan posisi ke magnet
+            magnet.style.left = `${newX}px`;
+            magnet.style.top = `${newY}px`;
+
+            checkInteraction();
+        }
+
+        function endDrag() {
+            isDragging = false;
+            magnet.classList.remove('dragging');
+            document.removeEventListener('mousemove', drag);
+            document.removeEventListener('touchmove', drag);
+            document.removeEventListener('mouseup', endDrag);
+            document.removeEventListener('touchend', endDrag);
+        }
+
+        /** Fungsi yang berjalan setiap kali magnet bergerak untuk mengecek interaksi. */
+        function checkInteraction() {
+            objects.forEach(obj => {
+                const isMagnetic = obj.dataset.magnetic === 'true';
+                
+                // 1. Logika Jika Benda Sedang Menempel
+                if (obj.classList.contains('stuck')) {
+                    const magnetLeft = parseFloat(magnet.style.left);
+                    const magnetTop = parseFloat(magnet.style.top);
+                    
+                    // Posisikan benda di sebelah kanan magnet
+                    const offsetXStuck = magnet.offsetWidth - 10; 
+                    const offsetYStuck = (magnet.offsetHeight - obj.offsetHeight) / 2;
+
+                    obj.style.left = `${magnetLeft + offsetXStuck}px`;
+                    obj.style.top = `${magnetTop + offsetYStuck}px`;
+                    return; 
+                }
+
+                // 2. Logika Cek Tabrakan (jika BELUM menempel)
+                if (isColliding(magnet, obj)) {
+                    // Ambil nama benda dari data-name
+                    const objectName = obj.dataset.name || obj.id.toUpperCase();
+
+                    if (isMagnetic) {
+                        // Benda Magnetis: Menempel
+                        obj.classList.add('stuck');
+                        
+                        // Set posisi menempel pertama kali
+                        const magnetLeft = parseFloat(magnet.style.left);
+                        const magnetTop = parseFloat(magnet.style.top);
+                        const offsetXStuck = magnet.offsetWidth - 10; 
+                        const offsetYStuck = (magnet.offsetHeight - obj.offsetHeight) / 2;
+                        
+                        obj.style.left = `${magnetLeft + offsetXStuck}px`;
+                        obj.style.top = `${magnetTop + offsetYStuck}px`;
+
+                        showMessage(`YEAY! ${objectName} menempel!`, 'bg-green-400');
+                    } else {
+                        // Benda Non-Magnetis: Tidak menempel, bergetar
+                        if (!obj.dataset.vibrating) {
+                            obj.classList.add('vibrate');
+                            showMessage(`UPS! ${objectName} tidak menempel.`, 'bg-red-400');
+                            obj.dataset.vibrating = 'true';
+                            setTimeout(() => obj.classList.remove('vibrate'), 600);
+                            setTimeout(() => obj.dataset.vibrating = '', 1000); 
+                        }
+                    }
+                }
+            });
+        }
+
+        // Jalankan reset awal saat halaman dimuat
+        window.onload = function() {
+            resetSimulation();
+            showMessage('Seret Magnet (Merah-Biru) untuk memulai!');
+        }
+
+    </script>
+</body>
+</html>
